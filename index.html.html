@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>現地KY活動表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background: #525659;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .portal-modal {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+  .portal-card {
+    background: #fff;
+    width: 100%;
+    max-width: 460px;
+    padding: 24px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .portal-title {
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #0070f3;
+    padding-bottom: 8px;
+  }
+  .form-group {
+    margin-bottom: 16px;
+  }
+  .form-group label {
+    display: block;
+    font-weight: bold;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+  .portal-select, .portal-input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 16px;
+    background: #fff;
+  }
+  .btn-portal-primary {
+    width: 100%;
+    padding: 12px;
+    background: #0070f3;
+    color: #fff;
+    font-weight: bold;
+    border: none;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 6px;
+    touch-action: manipulation;
+  }
+  .new-comp-area {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed #ccc;
+  }
+
+  .history-list {
+    max-height: 240px;
+    overflow-y: auto;
+    margin-top: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+  }
+  .history-item:last-child {
+    border-bottom: none;
+  }
+  .btn-del-history {
+    background: #ff4d4f;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  /* スマホ横スクロール用ラッパー */
+  .sheet-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    justify-content: center;
+  }
+
+  .sheet {
+    background: #fff;
+    width: 287mm;
+    min-width: 287mm;
+    height: 200mm;
+    border: 2.5px solid #000;
+    padding: 0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .header-grid {
+    display: grid;
+    grid-template-columns: 1fr 240px 60px;
+    border-bottom: 2px solid #000;
+    height: 52px;
+    flex-shrink: 0;
+  }
+  .title-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: bold;
+    letter-spacing: 16px;
+    border-right: 2px solid #000;
+  }
+  .date-area {
+    border-right: 2px solid #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: bold;
+  }
+  .date-inputs { display: flex; align-items: center; gap: 3px; font-size: 15px; }
+  .date-inputs input { font-size: 15px; font-weight: bold; }
+  .weather-area { display: flex; flex-direction: column; text-align: center; }
+  .weather-label { border-bottom: 1px solid #000; font-size: 13px; font-weight: bold; height: 20px; line-height: 20px; }
+  .weather-input { flex: 1; border: none; text-align: center; font-size: 16px; outline: none; }
+
+  table.form-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  table.form-table th, table.form-table td {
+    border-right: 1px solid #000 !important;
+    border-bottom: 1px solid #000 !important;
+    border-top: none;
+    border-left: none;
+    padding: 2px 4px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  table.form-table th:last-child, table.form-table td:last-child {
+    border-right: 1px solid #000 !important;
+  }
+  th { background: #fff; font-weight: bold; text-align: center; }
+
+  input[type="text"], select, textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    background: transparent;
+    font-family: inherit;
+    border-radius: 0;
+  }
+  
+  .table-main {
+    flex: 1;
+    display: table;
+    height: 100%;
+  }
+  .table-main tbody tr {
+    height: 78px;
+    max-height: 78px;
+  }
+  
+  .cell-center {
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 1px 3px !important;
+    height: 78px;
+    max-height: 78px;
+    overflow: hidden;
+  }
+  .field-input-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    max-height: 76px;
+    overflow: hidden;
+  }
+  .editable-center {
+    width: 100%;
+    min-height: 24px;
+    max-height: 52px;
+    outline: none;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.25;
+    word-break: break-all;
+    white-space: pre-wrap;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: text;
+  }
+
+  /* 有資格者：1行でも改行2行でも枠のど真ん中に表示 */
+  .editable-qualification-center {
+    width: 100%;
+    height: 32px;
+    max-height: 32px;
+    outline: none;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.25;
+    word-break: break-all;
+    white-space: pre-wrap;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    cursor: text;
+  }
+
+  .field-control-bar {
+    display: flex;
+    width: 96%;
+    gap: 3px;
+    align-items: center;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+  .history-select-box {
+    flex: 1;
+    font-size: 11px;
+    color: #0070f3;
+    border: 1px dashed #999;
+    border-radius: 3px;
+    padding: 1px;
+    background: #fdfdfd;
+    cursor: pointer;
+    text-align: center;
+    text-align-last: center;
+    height: 18px;
+  }
+  .btn-open-manage {
+    background: #eee;
+    color: #555;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-size: 10px;
+    padding: 0 4px;
+    cursor: pointer;
+    line-height: 16px;
+    height: 18px;
+    white-space: nowrap;
+  }
+
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+  .checkbox-group label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-size: 13px; }
+  
+  .score-cell { text-align: center; font-weight: bold; font-size: 16px; background: #fafafa; }
+  .sub-note { font-size: 9.5px; font-weight: normal; line-height: 1.1; display: block; }
+  .yoshi-text { color: #d00; font-weight: bold; font-size: 20px; margin-left: 8px; white-space: nowrap; }
+
+  .btn-area { width: 287mm; max-width: 100%; margin-top: 10px; display: flex; gap: 10px; flex-shrink: 0; }
+  .btn-action { flex: 1; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+  .btn-print { background: #0070f3; color: #fff; }
+  .btn-reselect { background: #666; color: #fff; }
+
+  /* スマホ・タブレット画面での快適入力調整 */
+  @media screen and (max-width: 1120px) {
+    body {
+      padding: 8px 4px;
+      align-items: stretch;
+    }
+    .sheet-wrapper {
+      justify-content: flex-start;
+      padding-bottom: 6px;
+    }
+    /* iPhone / iOS Safari の自動ズーム防止（16px未満だと勝手に拡大されるため） */
+    input[type="text"],
+    select,
+    textarea,
+    .editable-center,
+    .editable-qualification-center {
+      font-size: 16px !important;
+    }
+    .history-select-box {
+      font-size: 16px !important;
+      height: 22px;
+      transform: scale(0.85);
+      transform-origin: left center;
+    }
+    .btn-open-manage {
+      height: 22px;
+      padding: 0 6px;
+      font-size: 12px;
+    }
+    .checkbox-group input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+    }
+    .btn-area {
+      position: sticky;
+      bottom: 8px;
+      z-index: 100;
+      padding: 0 4px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    }
+  }
+
+  /* 印刷時はA4横1枚でそのまま出力 */
+  @page {
+    size: A4 landscape;
+    margin: 5mm;
+  }
+
+  @media print {
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      padding: 0;
+      margin: 0;
+      display: block;
+    }
+    .sheet-wrapper {
+      overflow: visible !important;
+      display: block !important;
+      width: 100% !important;
+      padding: 0 !important;
+    }
+    .sheet {
+      width: 100% !important;
+      min-width: 100% !important;
+      height: 198mm !important;
+      border: 2.5px solid #000;
+      box-shadow: none;
+      page-break-inside: avoid;
+    }
+    .btn-area, .portal-modal, .field-control-bar { display: none !important; }
+    input[type="text"], select, textarea { font-size: 15px !important; }
+    select { appearance: none; -webkit-appearance: none; -moz-appearance: none; border: none; text-align-last: center; }
+    .editable-center { font-size: 15px !important; max-height: 74px !important; }
+    .editable-qualification-center { font-size: 12px !important; height: 44px !important; max-height: 44px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="companyModal" class="portal-modal">
+  <div class="portal-card">
+    <div class="portal-title">現地KY活動表 ポータル</div>
+    
+    <div class="form-group">
+      <label>登録済み会社から選択</label>
+      <select id="companySelector" class="portal-select">
+      </select>
+    </div>
+
+    <button type="button" class="btn-portal-primary" onclick="selectCompany()">この会社でKYを作成</button>
+
+    <div class="new-comp-area">
+      <div class="form-group">
+        <label>新規会社を登録</label>
+        <input type="text" id="newCompanyName" class="portal-input" placeholder="会社名を入力してください">
+      </div>
+      <button type="button" class="btn-portal-primary" style="background:#28a745;" onclick="addNewCompany()">登録して作成へ進む</button>
+    </div>
+  </div>
+</div>
+
+<div id="historyManageModal" class="portal-modal" style="display: none;">
+  <div class="portal-card">
+    <div class="portal-title" id="manageModalTitle">履歴一覧・削除</div>
+    <div style="font-size: 12px; color: #666; margin-bottom: 8px;">不要になった項目の「×」を押すと記憶から削除されます。</div>
+    <div id="historyListContainer" class="history-list"></div>
+    <button type="button" class="btn-portal-primary" style="background: #666; margin-top: 14px;" onclick="closeHistoryModal()">閉じる</button>
+  </div>
+</div>
+
+<div class="sheet-wrapper">
+  <main class="sheet">
+    <header class="header-grid">
+      <div class="title-area">現地ＫＹ活動表</div>
+      <div class="date-area">
+        <div class="date-inputs">
+          令和 <input type="text" id="dateYear" inputmode="numeric" style="width:34px; text-align:center;"> 年
+          <input type="text" id="dateMonth" inputmode="numeric" style="width:28px; text-align:center;"> 月
+          <input type="text" id="dateDay" inputmode="numeric" style="width:28px; text-align:center;"> 日 (
+          <input type="text" id="dateWeekday" style="width:24px; text-align:center;"> )
+        </div>
+      </div>
+      <div class="weather-area">
+        <div class="weather-label">天気</div>
+        <input type="text" class="weather-input">
+      </div>
+    </header>
+
+    <table class="form-table" style="height: 48px;">
+      <colgroup>
+        <col style="width: 12%;">
+        <col style="width: 25%;">
+        <col style="width: 11%;">
+        <col style="width: 26%;">
+        <col style="width: 10%;">
+        <col style="width: 16%;">
+      </colgroup>
+      <tr>
+        <th>会社名</th>
+        <td><input type="text" id="targetCompanyInput" readonly style="font-weight:bold; cursor:not-allowed;"></td>
+        <th>作業内容</th>
+        <td>
+          <div class="field-input-wrap">
+            <input type="text" id="val_work_content">
+            <div class="field-control-bar">
+              <select class="history-select-box" id="sel_work_content" onchange="applySingleHistory('work_content')"></select>
+              <button type="button" class="btn-open-manage" onclick="openHistoryModal('work_content', '作業内容')">✕</button>
+            </div>
+          </div>
+        </td>
+        <th>有資格者</th>
+        <td>
+          <div class="field-input-wrap">
+            <div class="editable-qualification-center" contenteditable="true" id="val_qualification"></div>
+            <div class="field-control-bar">
+              <select class="history-select-box" id="sel_qualification" onchange="applyQualHistory()"></select>
+              <button type="button" class="btn-open-manage" onclick="openHistoryModal('qualification', '有資格者')">✕</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <table class="form-table" style="height: 64px;">
+      <colgroup>
+        <col style="width: 17%;">
+        <col style="width: 6%;">
+        <col style="width: 77%;">
+      </colgroup>
+      <tr style="height: 38px;">
+        <th style="font-size: 13px;">作業環境の確認</th>
+        <th style="font-size: 11px; line-height: 1.2;">確認<br>項目</th>
+        <td>
+          <div class="checkbox-group">
+            <label><input type="checkbox"> 保護具(安全帯・メガネ・マスク)</label>
+            <label><input type="checkbox"> 親綱</label>
+            <label><input type="checkbox"> 足場</label>
+            <label><input type="checkbox"> 階段</label>
+            <label><input type="checkbox"> 立馬</label>
+            <label><input type="checkbox"> 工具</label>
+            <label><input type="checkbox"> 玉掛け用具</label>
+            <label><input type="checkbox"> 火気作業</label>
+            <label><input type="checkbox"> その他(<input type="text" style="width:110px; border-bottom:1px solid #000; font-size:14px;"></label>
+          </div>
+        </td>
+      </tr>
+      <tr style="height: 26px;">
+        <th>安全衛生指示事項</th>
+        <td colspan="2">
+          <div class="field-input-wrap">
+            <input type="text" id="val_safety_instruction">
+            <div class="field-control-bar" style="width:100%;">
+              <select class="history-select-box" id="sel_safety_instruction" onchange="applySafetyList()">
+                <option value="">▼ 一覧選択</option>
+                <option value="高所作業時はフルハーネス型安全帯の完全使用と2丁掛けの徹底">高所作業時はフルハーネス型安全帯の完全使用と2丁掛けの徹底</option>
+                <option value="作業床端部・開口部付近での作業時は親綱への確実なフック掛け">作業床端部・開口部付近での作業時は親綱への確実なフック掛け</option>
+                <option value="脚立・立馬使用時の天板立ち禁止及び開き止め金具の完全ロック確認">脚立・立馬使用時の天板立ち禁止及び開き止め金具の完全ロック確認</option>
+                <option value="玉掛け作業時の地切り30cmでの一旦停止とワイヤー点検の徹底">玉掛け作業時の地切り30cmでの一旦停止とワイヤー点検の徹底</option>
+                <option value="クレーン・重機旋回範囲内への立ち入り禁止措置の徹底">クレーン・重機旋回範囲内への立ち入り禁止措置の徹底</option>
+                <option value="手元足元の整理整頓（4S活動）を行い、つまずき・転倒を防止する">手元足元の整理整頓（4S活動）を行い、つまずき・転倒を防止する</option>
+                <option value="電動工具使用前の漏電遮断器作動確認及び刃・コードの点検実施">電動工具使用前の漏電遮断器作動確認及び刃・コードの点検実施</option>
+                <option value="火気使用箇所の周囲養生、消火器の直近配置及び作業後残火確認">火気使用箇所の周囲養生、消火器の直近配置及び作業後残火確認</option>
+                <option value="合図応答・指差し呼称の励行による第三者・作業員同士の連絡徹底">合図応答・指差し呼称の励行による第三者・作業員同士の連絡徹底</option>
+                <option value="水分・塩分の定期補給と体調不良時の早期申告（熱中症・体調管理）">水分・塩分の定期補給と体調不良時の早期申告（熱中症・体調管理）</option>
+              </select>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <table class="form-table table-main">
+      <colgroup>
+        <col style="width: 13%;">
+        <col style="width: 31%;">
+        <col style="width: 7%;">
+        <col style="width: 7%;">
+        <col style="width: 6.5%;">
+        <col style="width: 6.5%;">
+        <col style="width: 29%;">
+      </colgroup>
+      <thead>
+        <tr style="height: 24px;">
+          <th rowspan="2">作 業 工 程<br><span class="sub-note">（作業の順序）</span></th>
+          <th rowspan="2">作業の危険ポイント<br><span class="sub-note">～をどうした(する)ときに、～がどうなる</span></th>
+          <th>A.危険性</th>
+          <th>B.重大性</th>
+          <th>C.評価点</th>
+          <th style="border-right: 1px solid #000 !important;">優先順位</th>
+          <th rowspan="2">私たちはこうする。～だからどうする<br><span class="sub-note">（危険性・有害性の除去、軽減対策）</span></th>
+        </tr>
+        <tr style="height: 22px;">
+          <th><span class="sub-note" style="font-size:8px;">3.頻繁にある<br>2.時々ある<br>1.ほとんどない</span></th>
+          <th><span class="sub-note" style="font-size:8px;">3.死亡・障害<br>2.休業災害<br>1.不休災害</span></th>
+          <th><span class="sub-note" style="font-size:9px;">C=A+B</span></th>
+          <th style="border-right: 1px solid #000 !important;"><span class="sub-note" style="font-size:8px;">評価点の<br>大きい順</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <script>
+          for (let i = 1; i <= 4; i++) {
+            document.write(`
+              <tr>
+                <td class="cell-center">
+                  <div class="field-input-wrap">
+                    <div class="editable-center" contenteditable="true" id="proc_${i}"></div>
+                    <div class="field-control-bar">
+                      <select class="history-select-box" id="sel_process_${i}" onchange="applyTableHistory('process', ${i})"></select>
+                      <button type="button" class="btn-open-manage" onclick="openHistoryModal('process', '作業工程')">✕</button>
+                    </div>
+                  </div>
+                </td>
+                <td class="cell-center">
+                  <div class="field-input-wrap">
+                    <div class="editable-center" contenteditable="true" id="danger_${i}"></div>
+                    <div class="field-control-bar">
+                      <select class="history-select-box" id="sel_danger_${i}" onchange="applyTableHistory('danger', ${i})"></select>
+                      <button type="button" class="btn-open-manage" onclick="openHistoryModal('danger', '作業の危険ポイント')">✕</button>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <select id="a_${i}" onchange="calc(${i})" style="text-align:center; font-size:15px;">
+                    <option value="0"></option><option value="3">3</option><option value="2">2</option><option value="1">1</option>
+                  </select>
+                </td>
+                <td>
+                  <select id="b_${i}" onchange="calc(${i})" style="text-align:center; font-size:15px;">
+                    <option value="0"></option><option value="3">3</option><option value="2">2</option><option value="1">1</option>
+                  </select>
+                </td>
+                <td class="score-cell" id="c_${i}"></td>
+                <td style="border-right: 1px solid #000 !important;"><input type="text" inputmode="numeric" style="text-align:center; font-size:15px;"></td>
+                <td class="cell-center">
+                  <div class="field-input-wrap">
+                    <div class="editable-center" contenteditable="true" id="action_${i}"></div>
+                    <div class="field-control-bar">
+                      <select class="history-select-box" id="sel_action_${i}" onchange="applyTableHistory('action', ${i})"></select>
+                      <button type="button" class="btn-open-manage" onclick="openHistoryModal('action', '私たちはこうする')">✕</button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            `);
+          }
+        </script>
+      </tbody>
+    </table>
+
+    <table class="form-table" style="height: 36px;">
+      <colgroup>
+        <col style="width: 12%;">
+        <col style="width: 88%;">
+      </colgroup>
+      <tr>
+        <th>ワンポイント</th>
+        <td>
+          <div style="display:flex; align-items:center;">
+            <div class="field-input-wrap" style="flex:1;">
+              <input type="text" id="val_one_point" style="font-size:15px;">
+              <div class="field-control-bar" style="width:100%;">
+                <select class="history-select-box" id="sel_one_point" onchange="applySingleHistory('one_point')"></select>
+                <button type="button" class="btn-open-manage" onclick="openHistoryModal('one_point', 'ワンポイント')">✕</button>
+              </div>
+            </div>
+            <span class="yoshi-text">ヨシ！</span>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <table class="form-table" style="height: 82px;">
+      <colgroup>
+        <col style="width: 12%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 5.5%;">
+        <col style="width: 3.5%;">
+        <col style="width: 8.5%;">
+        <col style="width: 8.5%;">
+      </colgroup>
+      <tr style="height: 28px;">
+        <th>参加者<br><span class="sub-note">(各自サイン)</span></th>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <th style="font-size:12px;">計</th>
+        <td rowspan="2" style="text-align:center; vertical-align:middle; font-size:11px; writing-mode: vertical-rl; padding: 2px;">元請確認</td>
+        <th style="font-size:12px;">巡回時</th>
+        <th style="font-size:12px;">終了時</th>
+      </tr>
+      <tr style="height: 28px;">
+        <th>体調確認<br><span class="sub-note">良:○ 普:△ 不:×</span></th>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;" maxlength="1"></td>
+        <td style="text-align:right; font-size:13px; padding-right:3px;">名</td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+        <td><input type="text" style="text-align:center; font-size:15px;"></td>
+      </tr>
+      <tr style="height: 26px;">
+        <th style="border-bottom:none !important;">備 考</th>
+        <td colspan="11" style="border-bottom:none !important;"><input type="text" style="font-size:15px;"></td>
+      </tr>
+    </table>
+  </main>
+</div>
+
+<div class="btn-area">
+  <button type="button" class="btn-action btn-reselect" onclick="openModal()">会社を変更する</button>
+  <button type="button" class="btn-action btn-print" onclick="saveAndPrint()">印刷 / PDF保存</button>
+</div>
+
+<script>
+  const STORAGE_KEY_COMP = 'ky_companies_list_clean';
+  const HISTORY_KEYS = {
+    process: 'ky_hist_process',
+    danger: 'ky_hist_danger',
+    action: 'ky_hist_action',
+    work_content: 'ky_hist_work_content',
+    qualification: 'ky_hist_qualification',
+    one_point: 'ky_hist_one_point'
+  };
+
+  let currentManageType = '';
+
+  function initCurrentDate() {
+    const now = new Date();
+    const reiwaYear = now.getFullYear() - 2018;
+    const month = now.getMonth() + 1;
+    const day = now.getDate();
+    const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+    const weekday = weekdays[now.getDay()];
+
+    document.getElementById('dateYear').value = reiwaYear > 0 ? reiwaYear : '';
+    document.getElementById('dateMonth').value = month;
+    document.getElementById('dateDay').value = day;
+    document.getElementById('dateWeekday').value = weekday;
+  }
+
+  function getHistory(type) {
+    let saved = localStorage.getItem(HISTORY_KEYS[type]);
+    return saved ? JSON.parse(saved) : [];
+  }
+
+  function saveHistory(type, list) {
+    localStorage.setItem(HISTORY_KEYS[type], JSON.stringify(list));
+  }
+
+  function updateAllDropdowns() {
+    ['work_content', 'one_point', 'qualification'].forEach(type => {
+      const sel = document.getElementById(`sel_${type}`);
+      sel.innerHTML = '<option value="">▼ 履歴選択</option>';
+      getHistory(type).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        sel.appendChild(opt);
+      });
+    });
+
+    ['process', 'danger', 'action'].forEach(type => {
+      for (let i = 1; i <= 4; i++) {
+        const sel = document.getElementById(`sel_${type}_${i}`);
+        sel.innerHTML = '<option value="">▼ 履歴選択</option>';
+        getHistory(type).forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item;
+          opt.textContent = item;
+          sel.appendChild(opt);
+        });
+      }
+    });
+  }
+
+  function applySingleHistory(type) {
+    const sel = document.getElementById(`sel_${type}`);
+    const input = document.getElementById(`val_${type}`);
+    if (sel.value) {
+      input.value = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function applySafetyList() {
+    const sel = document.getElementById('sel_safety_instruction');
+    const input = document.getElementById('val_safety_instruction');
+    if (sel.value) {
+      input.value = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function applyQualHistory() {
+    const sel = document.getElementById('sel_qualification');
+    const div = document.getElementById('val_qualification');
+    if (sel.value) {
+      div.innerText = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function applyTableHistory(type, row) {
+    const sel = document.getElementById(`sel_${type}_${row}`);
+    const prefix = type === 'process' ? 'proc' : type;
+    const div = document.getElementById(`${prefix}_${row}`);
+    if (sel.value) {
+      div.innerText = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function openHistoryModal(type, title) {
+    currentManageType = type;
+    document.getElementById('manageModalTitle').textContent = `「${title}」の履歴一覧・削除`;
+    renderHistoryManageList();
+    document.getElementById('historyManageModal').style.display = 'flex';
+  }
+
+  function closeHistoryModal() {
+    document.getElementById('historyManageModal').style.display = 'none';
+    updateAllDropdowns();
+  }
+
+  function renderHistoryManageList() {
+    const container = document.getElementById('historyListContainer');
+    container.innerHTML = '';
+    const list = getHistory(currentManageType);
+
+    if (list.length === 0) {
+      container.innerHTML = '<div style="padding:12px; text-align:center; color:#888;">登録されている履歴はありません</div>';
+      return;
+    }
+
+    list.forEach((item, index) => {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+
+      const label = document.createElement('span');
+      label.textContent = item;
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-del-history';
+      delBtn.textContent = '×';
+      delBtn.title = '削除';
+      delBtn.onclick = () => {
+        list.splice(index, 1);
+        saveHistory(currentManageType, list);
+        renderHistoryManageList();
+      };
+
+      row.appendChild(label);
+      row.appendChild(delBtn);
+      container.appendChild(row);
+    });
+  }
+
+  function saveAndPrint() {
+    ['work_content', 'one_point'].forEach(type => {
+      const val = document.getElementById(`val_${type}`).value.trim();
+      if (val) {
+        let hist = getHistory(type);
+        if (!hist.includes(val)) {
+          hist.unshift(val);
+          saveHistory(type, hist);
+        }
+      }
+    });
+
+    const qualVal = document.getElementById('val_qualification').innerText.trim();
+    if (qualVal) {
+      let qualHist = getHistory('qualification');
+      if (!qualHist.includes(qualVal)) {
+        qualHist.unshift(qualVal);
+        saveHistory('qualification', qualHist);
+      }
+    }
+
+    ['process', 'danger', 'action'].forEach(type => {
+      const prefix = type === 'process' ? 'proc' : type;
+      let hist = getHistory(type);
+      for (let i = 1; i <= 4; i++) {
+        const val = document.getElementById(`${prefix}_${i}`).innerText.trim();
+        if (val && !hist.includes(val)) {
+          hist.unshift(val);
+        }
+      }
+      saveHistory(type, hist);
+    });
+
+    updateAllDropdowns();
+    window.print();
+  }
+
+  function loadCompanies() {
+    let saved = localStorage.getItem(STORAGE_KEY_COMP);
+    return saved ? JSON.parse(saved) : [];
+  }
+
+  function saveCompanies(list) {
+    localStorage.setItem(STORAGE_KEY_COMP, JSON.stringify(list));
+  }
+
+  function renderCompanyOptions() {
+    const selector = document.getElementById('companySelector');
+    selector.innerHTML = '';
+    const companies = loadCompanies();
+
+    if (companies.length === 0) {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = '（登録済みの会社がありません）';
+      selector.appendChild(emptyOpt);
+    } else {
+      companies.forEach(comp => {
+        const opt = document.createElement('option');
+        opt.value = comp;
+        opt.textContent = comp;
+        selector.appendChild(opt);
+      });
+    }
+  }
+
+  function selectCompany() {
+    const val = document.getElementById('companySelector').value;
+    if (!val) {
+      alert('下の「新規会社を登録」から会社名を追加してください。');
+      return;
+    }
+    document.getElementById('targetCompanyInput').value = val;
+    document.getElementById('companyModal').style.display = 'none';
+  }
+
+  function addNewCompany() {
+    const nameInput = document.getElementById('newCompanyName');
+    const newName = nameInput.value.trim();
+    if (!newName) {
+      alert('会社名を入力してください。');
+      return;
+    }
+    const companies = loadCompanies();
+    if (!companies.includes(newName)) {
+      companies.push(newName);
+      saveCompanies(companies);
+    }
+    renderCompanyOptions();
+    document.getElementById('companySelector').value = newName;
+    document.getElementById('targetCompanyInput').value = newName;
+    nameInput.value = '';
+    document.getElementById('companyModal').style.display = 'none';
+  }
+
+  function openModal() {
+    renderCompanyOptions();
+    document.getElementById('companyModal').style.display = 'flex';
+  }
+
+  function calc(row) {
+    const a = parseInt(document.getElementById(`a_${row}`).value) || 0;
+    const b = parseInt(document.getElementById(`b_${row}`).value) || 0;
+    document.getElementById(`c_${row}`).textContent = (a > 0 && b > 0) ? (a + b) : '';
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    localStorage.removeItem('ky_companies_list');
+    renderCompanyOptions();
+    initCurrentDate();
+    updateAllDropdowns();
+  });
+</script>
+
+</body>
+</html>
