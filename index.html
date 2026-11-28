@@ -1,3 +1,9 @@
+ほかは一切触らず、登録済み会社の横に **`×` 削除ボタン** を追加しました。
+
+### 追加した機能
+
+* **登録済み会社の横の `×` ボタン**：プルダウンの右側に `×` ボタンを配置し、押すと選択中の会社を登録リスト（`localStorage`）から削除します。削除後、現在その会社名が表示されていた場合は会社名の欄も空になります。
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -711,4 +717,274 @@
   const HISTORY_KEYS = {
     process: 'ky_hist_process',
     danger: 'ky_hist_danger',
-    action: 'ky_
+    action: 'ky_hist_action',
+    work_content: 'ky_hist_work_content',
+    qualification: 'ky_hist_qualification',
+    one_point: 'ky_hist_one_point'
+  };
+
+  let currentManageType = '';
+
+  function initCurrentDate() {
+    const now = new Date();
+    const reiwaYear = now.getFullYear() - 2018;
+    const month = now.getMonth() + 1;
+    const day = now.getDate();
+    const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+    const weekday = weekdays[now.getDay()];
+
+    document.getElementById('dateYear').value = reiwaYear > 0 ? reiwaYear : '';
+    document.getElementById('dateMonth').value = month;
+    document.getElementById('dateDay').value = day;
+    document.getElementById('dateWeekday').value = weekday;
+  }
+
+  function getHistory(type) {
+    let saved = localStorage.getItem(HISTORY_KEYS[type]);
+    return saved ? JSON.parse(saved) : [];
+  }
+
+  function saveHistory(type, list) {
+    localStorage.setItem(HISTORY_KEYS[type], JSON.stringify(list));
+  }
+
+  function updateAllDropdowns() {
+    ['work_content', 'one_point', 'qualification'].forEach(type => {
+      const sel = document.getElementById(`sel_${type}`);
+      sel.innerHTML = '<option value="">▼ 履歴選択</option>';
+      getHistory(type).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        sel.appendChild(opt);
+      });
+    });
+
+    ['process', 'danger', 'action'].forEach(type => {
+      for (let i = 1; i <= 4; i++) {
+        const sel = document.getElementById(`sel_${type}_${i}`);
+        sel.innerHTML = '<option value="">▼ 履歴選択</option>';
+        getHistory(type).forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item;
+          opt.textContent = item;
+          sel.appendChild(opt);
+        });
+      }
+    });
+  }
+
+  function applySingleHistory(type) {
+    const sel = document.getElementById(`sel_${type}`);
+    const input = document.getElementById(`val_${type}`);
+    if (sel.value) {
+      input.value = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function applySafetyList() {
+    const sel = document.getElementById('sel_safety_instruction');
+    const input = document.getElementById('val_safety_instruction');
+    if (sel.value) {
+      input.value = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function applyQualHistory() {
+    const sel = document.getElementById('sel_qualification');
+    const div = document.getElementById('val_qualification');
+    if (sel.value) {
+      div.innerText = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function applyTableHistory(type, row) {
+    const sel = document.getElementById(`sel_${type}_${row}`);
+    const prefix = type === 'process' ? 'proc' : type;
+    const div = document.getElementById(`${prefix}_${row}`);
+    if (sel.value) {
+      div.innerText = sel.value;
+      sel.value = '';
+    }
+  }
+
+  function openHistoryModal(type, title) {
+    currentManageType = type;
+    document.getElementById('manageModalTitle').textContent = `「${title}」の履歴一覧・削除`;
+    renderHistoryManageList();
+    document.getElementById('historyManageModal').style.display = 'flex';
+  }
+
+  function closeHistoryModal() {
+    document.getElementById('historyManageModal').style.display = 'none';
+    updateAllDropdowns();
+  }
+
+  function renderHistoryManageList() {
+    const container = document.getElementById('historyListContainer');
+    container.innerHTML = '';
+    const list = getHistory(currentManageType);
+
+    if (list.length === 0) {
+      container.innerHTML = '<div style="padding:12px; text-align:center; color:#888;">登録されている履歴はありません</div>';
+      return;
+    }
+
+    list.forEach((item, index) => {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+
+      const label = document.createElement('span');
+      label.textContent = item;
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-del-history';
+      delBtn.textContent = '×';
+      delBtn.title = '削除';
+      delBtn.onclick = () => {
+        list.splice(index, 1);
+        saveHistory(currentManageType, list);
+        renderHistoryManageList();
+      };
+
+      row.appendChild(label);
+      row.appendChild(delBtn);
+      container.appendChild(row);
+    });
+  }
+
+  function saveAndPrint() {
+    ['work_content', 'one_point'].forEach(type => {
+      const val = document.getElementById(`val_${type}`).value.trim();
+      if (val) {
+        let hist = getHistory(type);
+        if (!hist.includes(val)) {
+          hist.unshift(val);
+          saveHistory(type, hist);
+        }
+      }
+    });
+
+    const qualVal = document.getElementById('val_qualification').innerText.trim();
+    if (qualVal) {
+      let qualHist = getHistory('qualification');
+      if (!qualHist.includes(qualVal)) {
+        qualHist.unshift(qualVal);
+        saveHistory('qualification', qualHist);
+      }
+    }
+
+    ['process', 'danger', 'action'].forEach(type => {
+      const prefix = type === 'process' ? 'proc' : type;
+      let hist = getHistory(type);
+      for (let i = 1; i <= 4; i++) {
+        const val = document.getElementById(`${prefix}_${i}`).innerText.trim();
+        if (val && !hist.includes(val)) {
+          hist.unshift(val);
+        }
+      }
+      saveHistory(type, hist);
+    });
+
+    updateAllDropdowns();
+    window.print();
+  }
+
+  function loadCompanies() {
+    let saved = localStorage.getItem(STORAGE_KEY_COMP);
+    return saved ? JSON.parse(saved) : [];
+  }
+
+  function saveCompanies(list) {
+    localStorage.setItem(STORAGE_KEY_COMP, JSON.stringify(list));
+  }
+
+  function renderCompanyOptions() {
+    const selector = document.getElementById('companySelector');
+    selector.innerHTML = '';
+    const companies = loadCompanies();
+
+    if (companies.length === 0) {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = '（登録済みの会社がありません）';
+      selector.appendChild(emptyOpt);
+    } else {
+      companies.forEach(comp => {
+        const opt = document.createElement('option');
+        opt.value = comp;
+        opt.textContent = comp;
+        selector.appendChild(opt);
+      });
+    }
+  }
+
+  function deleteSelectedCompany() {
+    const selector = document.getElementById('companySelector');
+    const target = selector.value;
+    if (!target) {
+      alert('削除する会社が選択されていません。');
+      return;
+    }
+    const companies = loadCompanies().filter(comp => comp !== target);
+    saveCompanies(companies);
+    renderCompanyOptions();
+    const targetInput = document.getElementById('targetCompanyInput');
+    if (targetInput.value === target) {
+      targetInput.value = '';
+    }
+  }
+
+  function selectCompany() {
+    const val = document.getElementById('companySelector').value;
+    if (!val) {
+      alert('下の「新規会社を登録」から会社名を追加してください。');
+      return;
+    }
+    document.getElementById('targetCompanyInput').value = val;
+    document.getElementById('companyModal').style.display = 'none';
+  }
+
+  function addNewCompany() {
+    const nameInput = document.getElementById('newCompanyName');
+    const newName = nameInput.value.trim();
+    if (!newName) {
+      alert('会社名を入力してください。');
+      return;
+    }
+    const companies = loadCompanies();
+    if (!companies.includes(newName)) {
+      companies.push(newName);
+      saveCompanies(companies);
+    }
+    renderCompanyOptions();
+    document.getElementById('companySelector').value = newName;
+    document.getElementById('targetCompanyInput').value = newName;
+    nameInput.value = '';
+    document.getElementById('companyModal').style.display = 'none';
+  }
+
+  function openModal() {
+    renderCompanyOptions();
+    document.getElementById('companyModal').style.display = 'flex';
+  }
+
+  function calc(row) {
+    const a = parseInt(document.getElementById(`a_${row}`).value) || 0;
+    const b = parseInt(document.getElementById(`b_${row}`).value) || 0;
+    document.getElementById(`c_${row}`).textContent = (a > 0 && b > 0) ? (a + b) : '';
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    localStorage.removeItem('ky_companies_list');
+    renderCompanyOptions();
+    initCurrentDate();
+    updateAllDropdowns();
+  });
+</script>
+
+</body>
+</html>
